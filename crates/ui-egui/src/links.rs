@@ -14,6 +14,8 @@ pub const WEBSITE: &str = "https://www.aetherionnnation.com/atelier";
 pub const APP_PAGE: &str = "https://www.aetherionnnation.com/atelier/reel";
 /// This app's source repository.
 pub const GITHUB: &str = "https://github.com/Aetherion-Nation-Builders/atelier-reel";
+/// Lined Script's user guide in Atelier Reel Help.
+pub const LINED_SCRIPT_HELP: &str = "https://github.com/Aetherion-Nation-Builders/atelier-reel/blob/main/docs/lined-script.md";
 /// New issue on this app's repository.
 pub const ISSUES: &str = "https://github.com/Aetherion-Nation-Builders/atelier-reel/issues";
 
@@ -116,7 +118,7 @@ pub fn show_failed(app: &mut crate::FilmcraftApp, ctx: &egui::Context) {
     for (id, r, label) in elems {
         app.auto.add(id, r, &label);
     }
-    if close || ctx.input(|i| i.key_pressed(egui::Key::Escape) && !i.pointer.any_down()) {
+    if close || (crate::framework::escape_pressed(ctx) && !ctx.input(|i| i.pointer.any_down())) {
         app.ui.failed_link = None;
     }
 }

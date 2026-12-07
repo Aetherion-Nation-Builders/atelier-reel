@@ -1,0 +1,41 @@
+{
+  "title": "Atelier Reel nightly icons",
+  "author": "Aetherion Nation",
+  "license": "MIT OR Apache-2.0",
+  "source_commit": null,
+  "inputs": [
+    {
+      "path": "assets/app-icon/hicolor/256x256/apps/ai.storyteller.filmcraft.png",
+      "sha256": "80f17b9cceb18747982cb31fe46868e492bbb942cff6caa778f228ef7b2f0ac7",
+      "purpose": "Windows/Linux native256 master"
+    },
+    {
+      "path": "assets/app-icon/filmcraft-1024.png",
+      "sha256": "909377eb4485bd35fe3e13936d122178e474cf0963accad015a2a7a7bd5dd932",
+      "purpose": "native 1024 px master for the .icns slots (not an upscale)"
+    },
+    {
+      "path": "assets/app-icon/filmcraft-macos-512.png",
+      "sha256": "484e4f405e342da644f868fe4308f4cbbe9a6055dd0e54f03c32fa0ad6274fae",
+      "purpose": "runtime macOS Dock icon master"
+    }
+  ],
+  "method": {
+    "kind": "byte-for-byte copies of the Atelier Reel icon (Atelier carries no FilmCraft owl artwork, so upstream's recoloured owl derivatives are replaced)",
+    "original_palette": {
+      "black": "#141210",
+      "ivory": "#efe6d2",
+      "ochre": "#d9a441"
+    },
+    "nightly_background": null,
+    "transform": "None: each nightly file is a copy of its stable counterpart. No nightly recolour yet."
+  },
+  "outputs": {
+    "filmcraft-nightly.png": "80f17b9cceb18747982cb31fe46868e492bbb942cff6caa778f228ef7b2f0ac7",
+    "filmcraft-nightly.ico": "95b8e7bcfae35880b8bb59c3677e1bd9127e22bdbaaf0e663c540e5dfa5db63f",
+    "filmcraft-nightly-1024.png": "909377eb4485bd35fe3e13936d122178e474cf0963accad015a2a7a7bd5dd932",
+    "filmcraft-nightly.icns": "caff549814aea294ab51143634c28d8cb284d9a86ee56392697989724aa3492d",
+    "filmcraft-nightly-macos-512.png": "484e4f405e342da644f868fe4308f4cbbe9a6055dd0e54f03c32fa0ad6274fae"
+  },
+  "validation": "Output hashes equal the stable inputs they copy (filmcraft.ico, filmcraft.icns, filmcraft-1024.png, filmcraft-macos-512.png, the 256 px hicolor PNG)."
+}

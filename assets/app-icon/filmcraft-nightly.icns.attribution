@@ -1,0 +1,8 @@
+asset:        filmcraft-nightly.icns
+title:        Atelier Reel Nightly app icon, macOS .icns
+author:       Aetherion Nation, for Atelier
+source:       original work (drawn for Atelier Reel by hand as SVG)
+license:      MIT OR Apache-2.0
+license-file: assets/app-icon/LICENSE.txt
+added:        2026-12-07 by Claude (agent) for King OG
+notes:        The Atelier Reel icon itself, a byte-for-byte copy of filmcraft.icns: upstream's nightly files recolour FilmCraft's owl icon, which Atelier does not carry. No nightly recolour yet. See assets/app-icon/README.md.

@@ -124,7 +124,7 @@ class InstallTests(unittest.TestCase):
         entry = prefix / "share/applications" / f"{APP_ID}.nightly-v1.desktop"
         text = entry.read_text()
         self.assertIn(f'Exec="{prefix}/bin/filmcraft-nightly" %F\n', text)
-        self.assertIn("Name=FilmCraft Nightly\n", text)
+        self.assertIn("Name=Atelier Reel Nightly\n", text)
         self.assertIn(f"Icon={APP_ID}.nightly-v1\n", text)
         self.assertNotIn("MimeType=", text, "a Nightly entry claims no file associations")
         self.assertTrue((prefix / "share/icons/hicolor/256x256/apps" / f"{APP_ID}.nightly-v1.png").is_file())

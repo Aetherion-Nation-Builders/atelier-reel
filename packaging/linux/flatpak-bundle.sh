@@ -91,14 +91,14 @@ WRAPPER
     exit 2
   fi
   sed -e "s|^Icon=$APP_ID$|Icon=$FLATPAK_ID|" \
-      -e "s|^Name=FilmCraft$|Name=FilmCraft Nightly|" \
+      -e "s|^Name=Atelier Reel$|Name=Atelier Reel Nightly|" \
       -e 's|^StartupWMClass=.*|StartupWMClass=ai.storyteller.filmcraft.nightly-v1|' \
       -e '/^MimeType=/d' \
       "$WORK/stage/share/applications/$APP_ID.desktop" >"$WORK/stage/share/applications/$FLATPAK_ID.desktop"
   rm -f "$WORK/stage/share/applications/$APP_ID.desktop"
   # The Nightly claims no associations, so its metainfo advertises none and it registers no MIME.
   sed -e "s|<id>$APP_ID</id>|<id>$FLATPAK_ID</id>|g" \
-      -e "s|<name>FilmCraft</name>|<name>FilmCraft Nightly</name>|g" \
+      -e "s|<name>Atelier Reel</name>|<name>Atelier Reel Nightly</name>|g" \
       -e "s|<launchable type=\"desktop-id\">$APP_ID.desktop</launchable>|<launchable type=\"desktop-id\">$FLATPAK_ID.desktop</launchable>|g" \
       -e "s|<icon type=\"stock\">$APP_ID</icon>|<icon type=\"stock\">$FLATPAK_ID</icon>|g" \
       -e '/<mediatype>/d' \

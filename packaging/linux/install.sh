@@ -36,13 +36,13 @@ done
 nightly=0
 if [[ -f "$source_dir/bin/filmcraft-bin" ]]; then
   nightly=1
-  product='FilmCraft Nightly'
+  product='Atelier Reel Nightly'
   launcher=filmcraft-nightly
   cli=filmcraft-nightly-cli
   doc=filmcraft-nightly
   desktop_id="$app_id.nightly-v1"
 else
-  product=FilmCraft
+  product='Atelier Reel'
   launcher=filmcraft
   cli=filmcraft-cli
   doc=filmcraft
@@ -80,7 +80,7 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     # outside the install is Stable's.
     case "$line" in
       MimeType=*) continue ;;
-      "Name=FilmCraft") line="Name=$product" ;;
+      "Name=Atelier Reel") line="Name=$product" ;;
       "Icon=$app_id") line="Icon=$desktop_id" ;;
     esac
   fi

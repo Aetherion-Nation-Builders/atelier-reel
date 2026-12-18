@@ -20,12 +20,12 @@ file names in packaging, the `.fcproj` and `.fcgt` formats, environment variable
 
 | Place | File |
 |---|---|
-| The constants and the translation rewrite | `crates/ui-egui/src/identity.rs` (`PRODUCT`, `UPSTREAM`, `rewrite`, `retired`) |
+| The constants and the translation rewrite | `crates/ui-egui/src/identity.rs` (`PRODUCT`, `UPSTREAM`, `rewrite`, `retired`, `branded_catalog`, which `i18n::I18N` runs on every catalog) |
 | Our own strings, with translations | `crates/ui-egui/src/i18n/brand.tsv` (added to each catalog as it loads; the upstream `.tsv` catalogs stay untouched) |
 | English UI strings | literal `"Atelier Reel"` in `crates/ui-egui/src` and `apps/` |
 | Links | `crates/ui-egui/src/links.rs` (menu ids keep their upstream names, the URLs are ours) |
 | Update checks | `crates/ui-egui/src/lib.rs` (`UPDATE_APP`: our name, releases from Aetherion-Nation-Builders/atelier-reel, never upstream's) |
-| Wordmark | `crates/ui-egui/src/brand.rs` draws `assets/brand/atelier-wordmark*.png` |
+| Wordmark | `crates/ui-egui/src/panels/about.rs` (`wordmark`, shown in About, the Home footer and Import) draws `assets/brand/atelier-wordmark*.svg` |
 | Data folder | `crates/engine/src/autosave.rs` (`default_data_dir`) |
 | Windows file properties | `apps/filmcraft/build.rs` |
 | macOS bundle | `packaging/macos/Info.plist.in` (display name, copyright, microphone prompt; identifier unchanged) |

@@ -1,0 +1,8 @@
+asset:        atelier-wordmark.svg
+title:        Atelier wordmark (the hidden sun + "ATELIER"), dark ink, for light backgrounds
+author:       Aetherion Nation
+source:       original work (made for Atelier: the sun disc and ochre bar drawn as shapes, the word set in Cinzel SemiBold and outlined to paths); the same artwork as Atelier Seal's assets/brand/atelier-logo.svg
+license:      MIT OR Apache-2.0 for the artwork; the Atelier name and mark are not covered by that licence. The letterforms are outlined from Cinzel (Natanael Gama, SIL Open Font License 1.1); no font file is in this repository.
+license-file: LICENSE-MIT
+added:        2026-12-18 by Claude (agent) for King OG
+notes:        Vector, transparent. Bundled in the app (About dialog, Home footer, Import screen), replacing the ArtCraft wordmark; replaces the earlier atelier-wordmark.png now that the framework draws SVG pictures.

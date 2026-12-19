@@ -34,9 +34,12 @@ fn translated() -> impl Iterator<Item = (&'static str, Lang)> {
     EMBEDDED.iter().map(|(code, _, _)| (*code, code_lang(code).unwrap_or_else(|| panic!("{code} is offered"))))
 }
 
-/// The catalog text of `code`.
+/// The catalog text of `code` as the app loads it: through the brand layer
+/// (`identity::branded_catalog`), which names this product and adds its own strings.
 fn catalog_text(code: &str) -> &'static str {
-    EMBEDDED.iter().find(|(c, _, _)| *c == code).map_or("", |(_, _, text)| *text)
+    static BRANDED: std::sync::LazyLock<Vec<(&'static str, String)>> =
+        std::sync::LazyLock::new(|| EMBEDDED.iter().map(|(code, _, text)| (*code, crate::identity::branded_catalog(code, text))).collect());
+    BRANDED.iter().find(|(c, _)| *c == code).map_or("", |(_, text)| text.as_str())
 }
 
 /// The (context, source, translation) columns of a catalog's rows as written, escapes kept: for

@@ -14,3 +14,8 @@ which stays in FilmCraft's own repository. Every file here has a `.attribution` 
 
 **Regenerating:** `packaging/icons.sh` (needs resvg; iconutil on macOS for the .icns). The
 committed renders were made from the same SVG with cairosvg and Pillow.
+
+**Nightly channel:** upstream's nightly files (`filmcraft-nightly.png`, `-1024.png`,
+`-macos-512.png`, `.ico`, `.icns`) recolour FilmCraft's owl. Here they are byte-for-byte copies of
+the Atelier Reel icon above (no nightly recolour yet), so the nightly packaging scripts find the
+files they expect; `nightly-provenance.json` records the hashes.

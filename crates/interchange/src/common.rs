@@ -230,6 +230,7 @@ pub(crate) fn file_stem(path: &str) -> &str {
     }
 }
 
+#[cfg(test)]
 pub(crate) fn extension(path: &str) -> String {
     let n = file_name(path);
     n.rfind('.').map(|i| n[i + 1..].to_ascii_lowercase()).unwrap_or_default()
@@ -259,12 +260,6 @@ pub(crate) fn frames_round(rate: FrameRate, t: Tick) -> i64 {
 /// Whether `t` is exactly on a frame boundary of `rate`.
 pub(crate) fn on_frame(rate: FrameRate, t: Tick) -> bool {
     rate.tick_of(rate.frame_at(t)) == t
-}
-
-/// FCP7-style `(timebase, ntsc)` for a rate.
-#[cfg(test)]
-pub(crate) fn timebase(rate: FrameRate) -> (i64, bool) {
-    (rate.timecode_base(), rate.is_ntsc())
 }
 
 /// Highest rate (per second) an importer accepts. OTIO audio uses sample rates (192000 and more) as
@@ -342,6 +337,8 @@ pub(crate) fn media_info(name: &str, spec: &MediaSpec) -> MediaInfo {
             bitrate: None,
             hdr: None,
             color_assumed: None,
+            dolby_vision: None,
+            dolby_vision_switches: false,
         }),
         audio_streams: spec
             .audio
@@ -350,6 +347,7 @@ pub(crate) fn media_info(name: &str, spec: &MediaSpec) -> MediaInfo {
             .collect(),
         container: String::new(),
         start_timecode: spec.start_tc,
+        drop_frame_timecode: false,
         file_size: None,
     }
 }
@@ -364,7 +362,9 @@ pub(crate) fn media_clip(media: MediaRef, info: MediaInfo) -> MediaClip {
         markers: Vec::new(),
         offline: false,
         proxy: None,
+        proxy_made_from: None,
         identity: None,
+        last_read: None,
     }
 }
 
@@ -436,11 +436,6 @@ impl Builder {
         self.media.get(key).copied()
     }
 
-    #[cfg(test)]
-    pub fn register_media(&mut self, key: &str, id: ItemId) {
-        self.media.insert(key.to_string(), id);
-    }
-
     /// File media deduplicated by `key` (normally the resolved path).
     pub fn file_media(&mut self, key: &str, name: &str, path: &str, spec: &MediaSpec, bin: Option<BinId>) -> ItemId {
         if let Some(id) = self.media.get(key) {
@@ -448,19 +443,6 @@ impl Builder {
         }
         let info = media_info(name, spec);
         let id = self.p.add_item(name, Label::Iris, ItemKind::Media(Box::new(media_clip(MediaRef::File { path: path.to_string() }, info))), bin);
-        self.media.insert(key.to_string(), id);
-        id
-    }
-
-    #[cfg(test)]
-    pub fn generator_media(&mut self, key: &str, name: &str, g: Generator, spec: &MediaSpec, bin: Option<BinId>) -> ItemId {
-        if let Some(id) = self.media.get(key) {
-            return *id;
-        }
-        let mut spec = spec.clone();
-        spec.kind = Some(MediaKind::Synthetic);
-        let info = media_info(name, &spec);
-        let id = self.p.add_item(name, Label::Lavender, ItemKind::Media(Box::new(media_clip(MediaRef::Generator(g), info))), bin);
         self.media.insert(key.to_string(), id);
         id
     }
@@ -637,17 +619,9 @@ pub(crate) fn scaled(d: Tick, speed: f64) -> Tick {
     if s == s.round() && s < 1e6 { Tick(d.0.saturating_mul(s as i64)) } else { Tick((d.0 as f64 * s).round() as i64) }
 }
 
-/// Timeline duration of a source duration at `speed`.
-#[cfg(test)]
-pub(crate) fn unscaled(d: Tick, speed: f64) -> Tick {
-    let s = speed.abs();
-    if s == 0.0 {
-        return d;
-    }
-    if s == 1.0 { d } else { Tick((d.0 as f64 / s).round() as i64) }
-}
-
 /// Overwrite `item` onto `track` (EDL record semantics): whatever was under it is trimmed/split.
+/// A reversed clip plays from its source out down to `source_in`, so its left piece keeps the high
+/// end of the source and its right piece the low end.
 pub(crate) fn overwrite(track: &mut Track, item: TrackItem, alloc: &mut dyn FnMut() -> u64) {
     let (s, e) = (item.start, item.end());
     let mut out = Vec::with_capacity(track.items.len() + 2);
@@ -659,12 +633,17 @@ pub(crate) fn overwrite(track: &mut Track, item: TrackItem, alloc: &mut dyn FnMu
         if o.start < s {
             let mut l = o.clone();
             l.duration = s - o.start;
+            if o.reverse {
+                l.source_in = o.source_in + scaled(o.end() - s, o.speed);
+            }
             out.push(l);
         }
         if o.end() > e {
             let mut r = o.clone();
             r.id = ClipId(alloc());
-            r.source_in = o.source_in + scaled(e - o.start, o.speed);
+            if !o.reverse {
+                r.source_in = o.source_in + scaled(e - o.start, o.speed);
+            }
             r.start = e;
             r.duration = o.end() - e;
             out.push(r);
@@ -746,6 +725,7 @@ pub(crate) fn transition_effect(name: &str, audio: bool, report: &mut Report) ->
         post_fader: false,
         essential: false,
         layer: None,
+        analysis: None,
     })
 }
 
@@ -753,12 +733,6 @@ pub(crate) fn transition_effect(name: &str, audio: bool, report: &mut Report) ->
 /// not change the file).
 pub(crate) fn transition_name(e: &EffectInstance) -> String {
     e.def().map(|d| filmcraft_project::interchange_name(d).to_string()).unwrap_or_else(|| e.effect.clone())
-}
-
-/// Label from a document label name (Premiere label names; FCP7 names like "Good Take" ignored).
-#[cfg(test)]
-pub(crate) fn label_from(s: &str) -> Option<Label> {
-    Label::from_name(s.trim())
 }
 
 /// dB ↔ linear gain.
@@ -909,6 +883,36 @@ mod tests {
         assert_eq!(seq.video_tracks.len(), MAX_IMPORTED_TRACKS);
     }
 
+    /// An event laid over the middle of a reversed clip leaves both remaining pieces showing the
+    /// source frames the whole clip showed there.
+    #[test]
+    fn overwriting_a_reversed_clip_keeps_its_frames_in_place() {
+        let mut b = Builder::new("reverse");
+        let item = ItemId(1);
+        let rate = FrameRate::FPS_24;
+        for speed in [1.0, 2.0] {
+            let mut rev = b.clip(item, TrackKind::Video, "A", Tick::ZERO, rate.tick_of(100), rate.tick_of(1000));
+            rev.reverse = true;
+            rev.speed = speed;
+            let original = rev.clone();
+            let mut track = Track::new(TrackId(1), TrackKind::Video, "V1".into());
+            track.items.push(rev);
+            let over = b.clip(item, TrackKind::Video, "B", rate.tick_of(40), rate.tick_of(20), Tick::ZERO);
+            let over_id = over.id;
+            overwrite(&mut track, over, &mut || b.p.alloc_id());
+            let pieces: Vec<_> = track.items.iter().filter(|i| i.id != over_id).collect();
+            assert_eq!(pieces.len(), 2);
+            for piece in pieces {
+                for f in [0, 1, 39, 60, 61, 99] {
+                    let t = rate.tick_of(f);
+                    if piece.start <= t && t < piece.end() {
+                        assert_eq!(piece.source_time_at(t), original.source_time_at(t), "speed {speed}, frame {f}");
+                    }
+                }
+            }
+        }
+    }
+
     /// A huge duration at an integral speed saturates instead of overflowing (an EDL with a record-out
     /// timecode of 2147483647 hours and an `M2 ... 72.0` speed change panicked here).
     #[test]
@@ -930,6 +934,7 @@ mod tests {
             audio_streams: vec![],
             container: "mp4".into(),
             start_timecode: None,
+            drop_frame_timecode: false,
             file_size: None,
         };
         let media_id = p.add_item(
@@ -944,7 +949,9 @@ mod tests {
                 markers: vec![],
                 offline: false,
                 proxy: None,
+                proxy_made_from: None,
                 identity: None,
+                last_read: None,
             })),
             None,
         );

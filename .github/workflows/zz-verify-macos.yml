@@ -1,0 +1,64 @@
+# Atelier: throwaway macOS check of an upstream sync branch (verify/** is never merged).
+# Runs the same clippy + nextest command as ci-macos.yml's gate-macos and writes failures as job
+# annotations, which can be read through the REST API.
+name: zz-verify-macos
+on:
+  push:
+    branches: ["verify/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: zz-verify-macos-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+  RUST_BACKTRACE: "1"
+jobs:
+  gate-macos:
+    runs-on: macos-15
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: b076417b5880bd4154bd22f00695b1d28c6bea83 # same as ci-macos.yml
+          path: craft-fonts
+      - name: Move craft-fonts out of the checkout
+        run: |
+          mv craft-fonts "$RUNNER_TEMP/craft-fonts"
+          echo "CRAFT_FONTS_DIR=$RUNNER_TEMP/craft-fonts" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: taiki-e/install-action@nextest
+      - uses: Swatinem/rust-cache@v2
+      - name: Write the failure reporter
+        run: |
+          cat > "$RUNNER_TEMP/report.sh" <<'SH'
+          #!/usr/bin/env bash
+          set +e
+          step="$1"; log="$2"
+          sed 's/\x1b\[[0-9;]*[A-Za-z]//g' "$log" > "$log.plain"
+          grep -E "^ *(FAIL|TIMEOUT|SIGSEGV|SIGABRT|LEAK-FAIL) \[" "$log.plain" | sed 's/  */ /g' | sort -u | head -40 | while read -r line; do
+            echo "::error title=$step failing test::${line:0:300}"
+          done
+          grep -E "panicked at|^error(\[E[0-9]+\])?:" "$log.plain" | sort -u | head -25 | while read -r line; do
+            echo "::error title=$step output::${line:0:900}"
+          done
+          echo "::error title=$step log tail::$(tail -c 1800 "$log.plain" | tr '\n' ' ' | cut -c1-1700)"
+          SH
+          chmod +x "$RUNNER_TEMP/report.sh"
+      - name: clippy
+        run: |
+          set -o pipefail
+          pkgs=(-p filmcraft -p filmcraft-platform -p filmcraft-media -p filmcraft-engine -p filmcraft-gpu -p filmcraft-text -p filmcraft-ui-egui)
+          cargo clippy "${pkgs[@]}" --all-targets --locked --keep-going -- -D warnings 2>&1 | tee clippy.log || { "$RUNNER_TEMP/report.sh" clippy clippy.log; exit 1; }
+      - name: nextest
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          pkgs=(-p filmcraft -p filmcraft-platform -p filmcraft-media -p filmcraft-engine -p filmcraft-gpu -p filmcraft-text -p filmcraft-ui-egui)
+          cargo nextest run "${pkgs[@]}" --locked --lib --bins --tests --no-fail-fast 2>&1 | tee test.log || { "$RUNNER_TEMP/report.sh" nextest test.log; exit 1; }

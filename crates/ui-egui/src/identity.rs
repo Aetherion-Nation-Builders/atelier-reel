@@ -59,6 +59,40 @@ pub fn strings(code: &str) -> Vec<(&'static str, &'static str)> {
     if own.is_empty() { of("en") } else { own }
 }
 
+/// One language's catalog (craft-i18n's `context<TAB>source<TAB>translation` rows) as this app
+/// shows it: rows naming the upstream product name ours ([`rewrite`]), rows of retired strings
+/// ([`retired`]) are left out, and our own strings for the language ([`strings`]) are added,
+/// taking the place of any upstream row with the same source. Comments, blank lines and the
+/// reserved `@` rows pass through unchanged.
+pub fn branded_catalog(code: &str, text: &str) -> String {
+    let ours = strings(code);
+    let mut out = String::with_capacity(text.len() + 256);
+    for line in text.lines() {
+        let mut cols = line.split('\t');
+        if let (Some(context), Some(source), Some(_), None) = (cols.next(), cols.next(), cols.next(), cols.next())
+            && !line.starts_with('#')
+            && !context.starts_with('@')
+        {
+            let shown = rewrite_cow(source);
+            if retired(source) || (context.is_empty() && ours.iter().any(|(s, _)| *s == shown)) {
+                continue;
+            }
+            out.push_str(&rewrite(line));
+        } else {
+            out.push_str(line);
+        }
+        out.push('\n');
+    }
+    for (source, translation) in ours {
+        out.push('\t');
+        out.push_str(source);
+        out.push('\t');
+        out.push_str(translation);
+        out.push('\n');
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -71,6 +105,19 @@ mod tests {
         assert_eq!(rewrite("not a FilmCraft project"), "not an Atelier Reel project");
         assert!(retired("Join the ArtCraft Discord…") && retired("ArtCraft Website") && retired("FilmCraft on getartcraft.com"));
         assert!(!retired("Join the Nation") && !retired("Save As…"));
+    }
+
+    #[test]
+    fn a_catalog_names_this_product_and_carries_our_strings() {
+        let upstream = "@id\tlanguage.name\tEspañol\n# FilmCraft comment\n\tAbout FilmCraft\tAcerca de FilmCraft\n\tJoin the ArtCraft Discord\tÚnete\n\tNation\tUpstream\n\tFilmCraft website\tSitio de FilmCraft\n";
+        let branded = branded_catalog("es", upstream);
+        assert!(branded.contains("\tAbout Atelier Reel\tAcerca de Atelier Reel\n"), "{branded}");
+        assert!(branded.starts_with("@id\tlanguage.name\tEspañol\n# FilmCraft comment\n"), "{branded}");
+        assert!(!branded.contains("ArtCraft Discord") && !branded.contains("Upstream") && !branded.contains("Sitio de"), "{branded}");
+        for (source, translation) in strings("es") {
+            assert_eq!(branded.matches(&format!("\t{source}\t")).count(), 1, "{source}");
+            assert!(branded.contains(&format!("\t{source}\t{translation}\n")), "{source}");
+        }
     }
 
     #[test]
